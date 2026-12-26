@@ -1,0 +1,24 @@
+# Python environments and generated outputs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
+# Keep the bundled Spec Kit skills while ignoring local agent files.
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/speckit-*/
+.agents/skills/speckit-*/*
+!.agents/skills/speckit-*/SKILL.md
