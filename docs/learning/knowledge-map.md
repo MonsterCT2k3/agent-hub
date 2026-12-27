@@ -6,7 +6,7 @@ can progress independently.
 | Phase | Topic | Expected understanding | Status |
 | --- | --- | --- | --- |
 | 0 | Spec Kit, package and CLI entry point, quality gates | Explain how specs guide implementation and how installed commands and checks run. | Foundation available for review |
-| 1 | LLM SDK, messages, tools, structured outputs, streaming and budgets | Trace a bounded execution including invalid tool calls, retries, and termination. | Planned |
+| 1 | LLM SDK, messages, tools, structured outputs, streaming and budgets | Trace bounded execution and distinguish model decisions from verified tool evidence. | [Bounded loop](single-agent-loop.md), [structured answers](single-agent-loop.md#structured-answer-mode), and [LangChain comparison](sdk-langchain-comparison.md) available for review |
 | 2 | LangGraph, routing, reducers, supervisor and workers, checkpoints | Predict parallel updates, recovery, and interrupt/resume behavior. | Planned |
 | 3 | Research, provenance, citations and evaluation | Assess evidence quality and explain synthesis and evaluation trade-offs. | Planned |
 | 4–5 | Context engineering, RAG, memory and extensible contracts | Explain retrieval and state lifecycles, isolation, and reuse boundaries. | Planned |

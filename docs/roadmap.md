@@ -1,8 +1,18 @@
 # Roadmap
 
-Current repository scope is Phase 0. Later phases are planned and require their
-own approved feature specifications. Phase numbers express the intended sequence.
-Adopt optional infrastructure only when an approved feature needs it.
+For the owner-facing status, upcoming product milestone, and exercises in
+Vietnamese, see [product progress and learning](project-progress.md).
+
+Phase 0 and the Phase 1 CLI features are implemented. The
+[single-agent CLI](../specs/001-single-agent-cli/spec.md) demonstrates a bounded
+tool loop with optional [structured answers](../specs/002-structured-answer/spec.md).
+A separate [LangChain experiment](../docs/learning/sdk-langchain-comparison.md)
+compares the agent loops offline.
+
+The [supplied-source research slice](../specs/004-research-from-sources/spec.md)
+ships ahead of the Phase 2 orchestration milestone. It establishes a usable
+question-to-report path and citation checking with public URLs the user chooses.
+Later features require their own approved specifications.
 
 | Phase | Objective and main dependency | Milestone and acceptance condition |
 | --- | --- | --- |
@@ -19,6 +29,6 @@ Adopt optional infrastructure only when an approved feature needs it.
 | 10. Autonomous Automation | Approved workflow contracts and durable execution | A schedule or event triggers a workflow with limits, recovery, cancellation, and applicable approval policies. |
 | 11. Production and Enterprise Readiness | Representative workloads and operational requirements | Verify reliability, security, scale, recovery, and operational visibility against approved targets. |
 
-Phase 0 uses a standard-library CLI and offline checks. Provider credentials,
-agent execution, orchestration, persistence, and web interfaces enter through
-future features. Remote CI execution requires a GitHub repository.
+The first Phase 1 slice uses one provider and a local read-only catalog.
+Streaming, general structured outputs, and multi-agent orchestration are
+planned separately.

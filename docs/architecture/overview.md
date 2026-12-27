@@ -7,10 +7,30 @@ AgentHub is an installable Python package with one CLI entry point. The
 the installed `agenthub` command to `agenthub.cli:main`. The function reads
 arguments with `argparse` and uses installed distribution metadata as the
 version source. Help and version go to stdout. Argument errors go to stderr.
-The CLI has no execution state or external service dependencies.
+Help and version work without provider credentials.
 
 Tests exercise the CLI contract in process, while a local smoke test through
 `uv run agenthub` verifies the installed entry point.
+
+## Implemented in the first Phase 1 slice
+
+`agenthub run` starts one in-memory run with a four-request budget. The
+[agent loop](../../src/agenthub/single_agent.py) validates proposed tool calls
+and can execute one read-only catalog lookup per eligible turn. The
+[Groq adapter](../../src/agenthub/groq.py) sends Chat Completions API requests
+through the OpenAI SDK and associates tool outcomes with their tool-call IDs.
+Provider-format history stays scoped to the invocation. See the
+[execution walkthrough](../learning/single-agent-loop.md).
+
+## Implemented for research from supplied sources
+
+`agenthub research` runs a sequential application workflow. The
+[source reader](../../src/agenthub/research_sources.py) checks each public
+destination and redirect, bounds response reads, and extracts text.
+[The Groq synthesis adapter](../../src/agenthub/groq_research.py) requests a
+structured report in one call. The [workflow](../../src/agenthub/research.py)
+checks source IDs and quotations before the CLI renders Markdown.
+See [ADR 0006](../adr/0006-research-from-supplied-sources.md).
 
 ## Target logical boundaries
 

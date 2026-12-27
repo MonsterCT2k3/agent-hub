@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted in the project brief. The initial provider selection is pending.
+Accepted in the project brief. Groq with GPT-OSS 20B is the approved provider and model for
+the first Phase 1 feature.
 
 ## Context
 
@@ -15,6 +16,12 @@ Integrate one approved provider first and keep provider-specific behavior at
 the integration boundary. Use official SDK or framework contracts where
 sufficient. Select the initial provider after reviewing credentials availability,
 capabilities, compatibility, and cost with the owner.
+
+After an OpenRouter free-route rate limit blocked the live smoke check, the
+owner approved Groq. The integration uses Groq's Chat Completions API through the OpenAI
+Python SDK with the fixed model ID `openai/gpt-oss-20b`. It reads
+`GROQ_API_KEY` from the shell environment. See the
+[provider evaluation](../../specs/001-single-agent-cli/research.md).
 
 ## Alternatives considered
 

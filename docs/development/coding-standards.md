@@ -16,4 +16,5 @@
 - Manage dependencies and tooling in [pyproject.toml](../../pyproject.toml).
   Verify compatibility, update `uv.lock`, and use locked installs. Check
   formatting and linting with Ruff and source and test types with Pyright.
-- Write source, comments, specifications, docs, and commit messages in English.
+- Write feature specifications and their requirements checklists in Vietnamese.
+  Use English for source, comments, other repository documentation, and commit messages.

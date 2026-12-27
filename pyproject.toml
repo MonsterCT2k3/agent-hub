@@ -8,12 +8,20 @@ version = "0.1.0"
 description = "Extensible Multi-Agent Orchestration & Automation Platform"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "openai>=2,<3",
+]
 
 [project.scripts]
 agenthub = "agenthub.cli:main"
 
 [dependency-groups]
+comparison = [
+    "httpx>=0.29.0",
+    "langchain==1.7.1",
+    "langchain-groq==1.2.1",
+    "langsmith>=0.8,<1",
+]
 dev = [
     "pyright>=1.1.400,<2",
     "pytest>=8,<10",

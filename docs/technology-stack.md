@@ -6,7 +6,9 @@
 | Phase 0 | Standard-library `argparse` | Help, version, and argument parsing with zero runtime dependencies. |
 | Phase 0 | Pytest, Ruff, Pyright, GitHub Actions | Offline tests, formatting, linting, strict application type checking, and automated checks. |
 | Phase 0 | GitHub Spec Kit and Codex | Maintain specifications, plans, and execution tasks using the bundled integration skills. |
-| Phases 1–2 | Official provider SDK, Pydantic at validation boundaries, LangChain, LangGraph | Expose the basic LLM loop first and adopt framework capabilities where the implementation benefits. The first provider requires approval. |
+| Phase 1, first slice | OpenAI Python SDK, Groq, GPT-OSS 20B | Observe a bounded single-agent loop with the approved provider and a fixed model. |
+| Phase 1 comparison | LangChain, ChatGroq, scoped LangSmith tracing control, HTTPX | Run both agent loops against identical offline responses. The experiment uses the non-default `comparison` group. |
+| Phase 2 and later work | Pydantic at validation boundaries, LangGraph | Introduce framework capabilities as approved features require them. |
 | Phases 3–5 | Local filesystem artifacts, PostgreSQL, SQLAlchemy, Alembic, pgvector | Support research outputs, durable data, and retrieval when required by approved features. |
 | Phases 6 and 8 | Official MCP and A2A SDKs | Standardize external capabilities and remote delegation as their use cases arrive. |
 | Phase 9 | FastAPI, SSE where appropriate, Next.js, TypeScript, Tailwind CSS, shadcn/ui, React Flow | Add APIs, progress streaming, and a workflow workspace on top of tested application contracts. |
