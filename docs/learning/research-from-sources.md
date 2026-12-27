@@ -20,9 +20,12 @@ vào báo cáo. Chạy với key Groq để quan sát phần tổng hợp thật
 
 1. [Lệnh CLI](../../src/agenthub/cli.py) nhận câu hỏi và URL. Tìm nhánh
    `research` nếu muốn biết lỗi đối số dừng ở đâu.
-2. [run_research](../../src/agenthub/research.py) đọc từng nguồn, gắn mã
-   `S1`, `S2` cho nguồn đọc được, rồi gọi tổng hợp một lần. Model nhận câu hỏi,
-   mã nguồn và văn bản. AgentHub giữ URL để làm danh sách nguồn.
+2. [run_research](../../src/agenthub/research.py) đọc đồng thời tối đa 3 nguồn
+   bằng `ThreadPoolExecutor`, gán sẵn mã `S1`, `S2` theo thứ tự URL sau loại
+   trùng (bất kể trang nào xong trước), báo tiến độ bắt đầu/kết thúc trên main
+   thread qua `as_completed`, rồi mới gọi tổng hợp một lần sau khi mọi nguồn
+   hoàn tất. Model nhận câu hỏi, mã nguồn và văn bản theo thứ tự nhập. AgentHub
+   giữ URL để làm danh sách nguồn.
 3. [verify_report](../../src/agenthub/research.py) đối chiếu mã nguồn và từng
    đoạn trích trước khi CLI in báo cáo. Đoạn trích tồn tại trong trang là bằng
    chứng về xuất xứ. Bước bạn tự làm là đọc ngữ cảnh để xem đoạn đó có hỗ trợ

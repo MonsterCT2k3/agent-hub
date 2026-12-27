@@ -10,9 +10,13 @@ A separate [LangChain experiment](../docs/learning/sdk-langchain-comparison.md)
 compares the agent loops offline.
 
 The [supplied-source research slice](../specs/004-research-from-sources/spec.md)
-ships ahead of the Phase 2 orchestration milestone. It establishes a usable
-question-to-report path and citation checking with public URLs the user chooses.
-Later features require their own approved specifications.
+establishes a usable question-to-report path and citation checking with public
+URLs the user chooses. Its first Phase 2 extension,
+[parallel source reading](../specs/005-parallel-research/spec.md), fetches up
+to three unique URLs concurrently with `ThreadPoolExecutor` while keeping
+stable source IDs and main-thread progress reporting. Later orchestration
+features such as checkpointing and interrupt/resume require their own approved
+specifications.
 
 | Phase | Objective and main dependency | Milestone and acceptance condition |
 | --- | --- | --- |

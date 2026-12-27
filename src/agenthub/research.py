@@ -4,6 +4,7 @@ import html
 import json
 import re
 from collections.abc import Callable, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import cast
 
@@ -76,25 +77,43 @@ def run_research(
     synthesize: Callable[[str, Sequence[ResearchSource]], str],
     report_progress: Callable[[str], None],
 ) -> Report:
-    """Collect the chosen sources, synthesize once, and verify the result."""
+    """Collect sources concurrently, synthesize once, and verify the result."""
+    total = len(request.urls)
+    slots = [(index, f"S{index}", url) for index, url in enumerate(request.urls, 1)]
     sources: dict[str, ResearchSource] = {}
-    for index, url in enumerate(request.urls, 1):
-        report_progress(
-            f"Reading source {index}/{len(request.urls)} ({url.authority})."
-        )
-        try:
-            page = fetch(url)
-        except SourceError as error:
-            report_progress(f"Skipped source {index} ({url.authority}): {error}")
-            continue
-        source_id = f"S{index}"
-        sources[source_id] = ResearchSource(source_id, page.url, page.text)
+    with ThreadPoolExecutor(max_workers=total) as executor:
+        futures: dict[Future[SourcePage], tuple[int, str, SourceURL]] = {}
+        for index, source_id, url in slots:
+            report_progress(
+                f"Reading source {index}/{total} ({source_id}, {url.authority})."
+            )
+            futures[executor.submit(fetch, url)] = (index, source_id, url)
+
+        for future in as_completed(futures):
+            index, source_id, url = futures[future]
+            try:
+                page = future.result()
+            except SourceError as error:
+                report_progress(
+                    f"Skipped source {index}/{total} ({source_id}, {url.authority}): "
+                    f"{error}"
+                )
+                continue
+            sources[source_id] = ResearchSource(source_id, page.url, page.text)
+            report_progress(
+                f"Read source {index}/{total} ({source_id}, {url.authority})."
+            )
 
     if not sources:
         raise ResearchError("No usable sources. A report could not be produced.")
 
-    report_progress(f"Synthesizing from {len(sources)} source(s).")
-    return verify_report(synthesize(request.question, tuple(sources.values())), sources)
+    ordered = {
+        source_id: sources[source_id]
+        for _, source_id, _ in slots
+        if source_id in sources
+    }
+    report_progress(f"Synthesizing from {len(ordered)} source(s).")
+    return verify_report(synthesize(request.question, tuple(ordered.values())), ordered)
 
 
 def _object(value: object, expected_keys: set[str], message: str) -> dict[str, object]:

@@ -18,16 +18,17 @@ Chế độ `--json` còn cho bạn thấy mục tra cứu thực sự được 
 | 1B — Kết quả có cấu trúc | `--json` trả trạng thái, câu trả lời và dữ liệu tra cứu. | Lần chạy Groq của bạn trả `answered`, với `answer` khớp nguyên văn nguồn. [Biên bản](../specs/002-structured-answer/tasks.md#verification-record) |
 | 1C — So sánh LangChain | Bài thực hành riêng chạy cùng vòng lặp theo hai cách. | Hai phiên bản khớp kết quả ở 5 ca offline. Chạy thật qua Groq là tùy chọn. [Kết quả](../specs/003-sdk-langchain-comparison/tasks.md#verification-record) |
 | Nghiên cứu từ URL | Báo cáo từ 1–3 trang bạn cung cấp, có đoạn trích được đối chiếu với nội dung trang. | Đã kiểm thử offline và chủ dự án đã xác nhận chạy thành công với Groq. [Lệnh chạy với Groq](../specs/004-research-from-sources/quickstart.md#live-smoke-test) |
+| Đọc nguồn song song (Phase 2 — lát cắt đầu) | `agenthub research` đọc đồng thời tối đa 3 URL bằng `ThreadPoolExecutor`, báo trạng thái bắt đầu/hoàn tất kèm mã `S1`–`S3` trên `stderr`, chỉ gọi model sau khi mọi nguồn kết thúc. | Đã kiểm thử offline bằng `threading.Event` (93 test pass, Ruff & Pyright sạch) và chủ dự án đã xác nhận chạy được. [Biên bản](../specs/005-parallel-research/tasks.md#verification-record) |
 
-**Trạng thái Git tại lần cập nhật này** — Commit trên `main` là nền Phase 0.
-Các thay đổi Phase 1, lệnh nghiên cứu và tài liệu mới hiện nằm trong workspace cục bộ.
+**Trạng thái Git tại lần cập nhật này** — Commit `69d9e07` chứa Phase 0–1 và lệnh nghiên cứu 004; lát cắt 005 được commit và push ngay sau bản cập nhật này.
 
 ## 2. Mốc sản phẩm kế tiếp
 
-**Làm cho luồng nghiên cứu dễ theo dõi khi có nhiều bước và nhiều nguồn.**
-Lệnh hiện tại đã có ba khâu thực tế để phát triển tiếp: đọc trang, tổng hợp và
-kiểm tra trích dẫn. Lát cắt đề xuất đầu tiên là đọc các URL song song và báo
-trạng thái từng nguồn trong cùng lệnh `research`. [Đặc tả đề xuất](../specs/005-parallel-research/spec.md)
+**Checkpoint và dừng/tiếp tục trong luồng nghiên cứu nhiều bước.**
+Lệnh `research` hiện đã đọc song song tối đa 3 nguồn và giữ mã trích dẫn ổn
+định bất kể thứ tự hoàn tất. Bước tiếp theo của Phase 2 là đánh giá thời điểm
+đưa LangGraph vào để lưu trạng thái (checkpointing), định tuyến và hỗ trợ
+dừng/tiếp tục (interrupt/resume).
 
 | Mốc dự kiến | Sản phẩm sẽ làm được gì | Bạn sẽ học bằng cách nào |
 | --- | --- | --- |
@@ -54,6 +55,7 @@ thích được kết quả mình quan sát.
 | 1B — Kết quả có cấu trúc | Chạy ví dụ `--json` trong [hướng dẫn](../specs/002-structured-answer/quickstart.md). So `answer` với `evidence[0].text`. | Giải thích được model chọn nguồn và AgentHub kiểm tra, lấy câu trả lời từ nguồn đó. |
 | 1C — So sánh framework | Khi cần ôn, xem ca `topic=7` trong [walkthrough](learning/sdk-langchain-comparison.md). | Nói được bên nào điều phối lượt tiếp theo và AgentHub đặt quy tắc ở đâu. |
 | Báo cáo nghiên cứu | Chạy một câu hỏi với hai URL. Mở một trích dẫn và đối chiếu. [Bài thực hành](learning/research-from-sources.md) | Phân biệt được nội dung trang, lời tổng hợp của model và phần ứng dụng kiểm chứng. |
+| Đọc nguồn song song | Chạy `uv run --locked --offline pytest -q tests/integration/test_research.py -k 'concurrently or reversed'`. | Giải thích được vì sao `S2` xong trước nhưng mã `S1`/`S2` gửi cho model vẫn đi theo thứ tự URL đã nhập, và vì sao `report_progress` chạy ở main thread. |
 
 Với mốc mới, tôi sẽ bàn giao theo một ví dụ cụ thể: **nhập gì, nhận gì,
 kiểm chứng thế nào, và chỉ cần đọc đoạn nào**. Các bước lập kế hoạch, viết code

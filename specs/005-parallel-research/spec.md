@@ -1,6 +1,6 @@
 # Đặc tả tính năng — Đọc nguồn song song khi nghiên cứu
 
-**Trạng thái** — Đề xuất chờ duyệt  
+**Trạng thái** — Đã triển khai và kiểm chứng offline  
 **Phạm vi** — Lát cắt đầu tiên của Phase 2, mở rộng [lệnh nghiên cứu hiện có](../004-research-from-sources/spec.md).
 
 ## Kịch bản người dùng và kiểm thử

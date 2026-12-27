@@ -1,5 +1,6 @@
 import json
-from collections.abc import Sequence
+import threading
+from collections.abc import Callable, Sequence
 
 import httpx
 import pytest
@@ -8,7 +9,13 @@ from openai import OpenAI
 from agenthub import cli
 from agenthub.groq import BASE_URL, MODEL
 from agenthub.groq_research import synthesize_research
-from agenthub.research import ResearchError, ResearchSource
+from agenthub.research import (
+    ResearchError,
+    ResearchSource,
+    render_report,
+    research_request,
+    run_research,
+)
 from agenthub.research_sources import SourceError, SourcePage, SourceURL
 
 FIRST = "https://docs.example/parse"
@@ -50,9 +57,11 @@ class _Pages:
     def __init__(self, *failed: str) -> None:
         self.failed = failed
         self.urls: list[str] = []
+        self._lock = threading.Lock()
 
     def __call__(self, source: SourceURL) -> SourcePage:
-        self.urls.append(source.url)
+        with self._lock:
+            self.urls.append(source.url)
         if source.url in self.failed:
             raise SourceError("HTTP 404")
         if source.url == FIRST:
@@ -61,7 +70,9 @@ class _Pages:
 
 
 def _configure(
-    monkeypatch: pytest.MonkeyPatch, pages: _Pages, synthesize: _Synthesis
+    monkeypatch: pytest.MonkeyPatch,
+    pages: Callable[[SourceURL], SourcePage],
+    synthesize: _Synthesis,
 ) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setattr(cli, "fetch_source", pages)
@@ -89,8 +100,14 @@ def test_report_uses_quotes_and_final_urls(
 
     assert _run(FIRST, SECOND, FIRST + "#section") == 0
     result = capsys.readouterr()
-    assert pages.urls == [FIRST, SECOND]
+    assert set(pages.urls) == {FIRST, SECOND}
+    assert len(pages.urls) == 2
     assert len(synthesize.calls) == 1
+    assert "Reading source 1/2 (S1, docs.example)." in result.err
+    assert "Reading source 2/2 (S2, docs.example)." in result.err
+    assert "Read source 1/2 (S1, docs.example)." in result.err
+    assert "Read source 2/2 (S2, docs.example)." in result.err
+    assert "Synthesizing from 2 source(s)." in result.err
     assert result.out.count("## Answer") == 1
     assert "## Findings" in result.out and "## Sources" in result.out
     assert "Parsing separates URL components." in result.out
@@ -272,3 +289,163 @@ def test_markdown_escapes_model_markup_and_uses_application_links(
     assert "[fake](https://" not in result.out
     assert "\n## Forged heading" not in result.out
     assert FIRST + "/guide" in result.out
+
+
+def test_slow_and_fast_sources_run_concurrently() -> None:
+    s1_started = threading.Event()
+    release_s1 = threading.Event()
+    s1_finished = threading.Event()
+    events: list[str] = []
+    callback_threads: list[int] = []
+    main_thread = threading.get_ident()
+    synthesize = _Synthesis()
+
+    def fetch(source: SourceURL) -> SourcePage:
+        if source.url == FIRST:
+            s1_started.set()
+            assert release_s1.wait(timeout=5.0), "S1 was never released"
+            s1_finished.set()
+            return SourcePage(FIRST + "/guide", "Parsing separates URL components.")
+        assert s1_started.wait(timeout=5.0), "S1 did not start before S2"
+        return SourcePage(source.url, "Requests retrieve resources.")
+
+    def report(message: str) -> None:
+        callback_threads.append(threading.get_ident())
+        events.append(message)
+        if message.startswith("Read source 2/2 (S2,"):
+            assert not s1_finished.is_set()
+            assert len(synthesize.calls) == 0
+            release_s1.set()
+
+    report_result = run_research(
+        research_request(QUESTION, [FIRST, SECOND]), fetch, synthesize, report
+    )
+    assert callback_threads
+    assert all(thread_id == main_thread for thread_id in callback_threads)
+    assert events[0] == "Reading source 1/2 (S1, docs.example)."
+    assert events[1] == "Reading source 2/2 (S2, docs.example)."
+    assert events[2] == "Read source 2/2 (S2, docs.example)."
+    assert events[3] == "Read source 1/2 (S1, docs.example)."
+    assert events[4] == "Synthesizing from 2 source(s)."
+    assert len(synthesize.calls) == 1
+    assert [source.source_id for source in synthesize.calls[0][1]] == ["S1", "S2"]
+    markdown = render_report(report_result)
+    assert "[S1]" in markdown and "[S2]" in markdown
+    assert FIRST + "/guide" in markdown and SECOND in markdown
+
+
+def test_reversed_completion_preserves_source_ids_and_order(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    s2_done = threading.Event()
+    synthesize = _Synthesis()
+
+    def fetch(source: SourceURL) -> SourcePage:
+        if source.url == FIRST:
+            assert s2_done.wait(timeout=5.0), "S2 did not finish before S1"
+            return SourcePage(FIRST + "/guide", "Parsing separates URL components.")
+        page = SourcePage(source.url, "Requests retrieve resources.")
+        s2_done.set()
+        return page
+
+    _configure(monkeypatch, fetch, synthesize)
+
+    assert _run(FIRST, SECOND) == 0
+    result = capsys.readouterr()
+    assert len(synthesize.calls) == 1
+    sent_sources = synthesize.calls[0][1]
+    assert [source.source_id for source in sent_sources] == ["S1", "S2"]
+    assert sent_sources[0].url == FIRST + "/guide"
+    assert sent_sources[1].url == SECOND
+    lines = result.err.splitlines()
+    assert lines.index("Read source 2/2 (S2, docs.example).") < lines.index(
+        "Read source 1/2 (S1, docs.example)."
+    )
+    assert "[S1] “Parsing separates URL components.”" in result.out
+    assert "[S2] “Requests retrieve resources.”" in result.out
+
+
+def test_partial_failure_with_first_source_failing_keeps_s2_id(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    s2_done = threading.Event()
+    synthesize = _Synthesis()
+
+    def fetch(source: SourceURL) -> SourcePage:
+        if source.url == FIRST:
+            assert s2_done.wait(timeout=5.0), "S2 did not finish before S1"
+            raise SourceError("source request timed out.")
+        page = SourcePage(source.url, "Requests retrieve resources.")
+        s2_done.set()
+        return page
+
+    _configure(monkeypatch, fetch, synthesize)
+
+    assert _run(FIRST, SECOND) == 0
+    result = capsys.readouterr()
+    assert len(synthesize.calls) == 1
+    assert [source.source_id for source in synthesize.calls[0][1]] == ["S2"]
+    assert "[S1]" not in result.out
+    assert "[S2] “Requests retrieve resources.”" in result.out
+    assert (
+        "Skipped source 1/2 (S1, docs.example): source request timed out." in result.err
+    )
+    assert "Read source 2/2 (S2, docs.example)." in result.err
+    assert "secret" not in result.err
+
+
+def test_all_sources_fail_concurrently_makes_no_model_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    synthesize = _Synthesis()
+    _configure(monkeypatch, _Pages(FIRST, SECOND), synthesize)
+
+    assert _run(FIRST, SECOND) == 1
+    result = capsys.readouterr()
+    assert result.out == ""
+    assert len(synthesize.calls) == 0
+    assert "Skipped source 1/2 (S1, docs.example): HTTP 404" in result.err
+    assert "Skipped source 2/2 (S2, docs.example): HTTP 404" in result.err
+    assert "no usable sources" in result.err.lower()
+
+
+def test_single_url_and_duplicate_url_use_same_path() -> None:
+    events: list[str] = []
+    pages = _Pages()
+    synthesize = _Synthesis()
+
+    run_research(
+        research_request(QUESTION, [FIRST, FIRST + "#anchor"]),
+        pages,
+        synthesize,
+        events.append,
+    )
+    assert pages.urls == [FIRST]
+    assert events == [
+        "Reading source 1/1 (S1, docs.example).",
+        "Read source 1/1 (S1, docs.example).",
+        "Synthesizing from 1 source(s).",
+    ]
+    assert [source.source_id for source in synthesize.calls[0][1]] == ["S1"]
+
+
+def test_unexpected_fetch_exception_propagates_without_synthesis() -> None:
+    other_done = threading.Event()
+    synthesize = _Synthesis()
+
+    def fetch(source: SourceURL) -> SourcePage:
+        if source.url == FIRST:
+            raise RuntimeError("unexpected failure")
+        page = SourcePage(source.url, "Requests retrieve resources.")
+        other_done.set()
+        return page
+
+    with pytest.raises(RuntimeError, match="unexpected failure"):
+        run_research(
+            research_request(QUESTION, [FIRST, SECOND]),
+            fetch,
+            synthesize,
+            lambda message: None,
+        )
+    assert other_done.is_set()
+    assert len(synthesize.calls) == 0

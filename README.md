@@ -54,13 +54,15 @@ uv run --locked --env-file .env agenthub research "How do Python's urllib.parse 
   --source https://docs.python.org/3.12/library/urllib.request.html
 ```
 
-The CLI reads the supplied pages, asks Groq to synthesize a report, and verifies
-that each quoted passage appears in the submitted source text. Markdown appears
-on stdout and progress and skipped sources appear on stderr. A partial report
-can succeed when the remaining sources are sufficient.
+The CLI reads up to three supplied pages concurrently, reports per-source
+start and completion status (`S1`–`S3`) on stderr, asks Groq once to synthesize
+a report after all reads finish, and verifies that each quoted passage appears
+in the submitted source text. Markdown appears on stdout. A partial report can
+succeed when the remaining sources are sufficient.
 
-See the [validation guide](specs/004-research-from-sources/quickstart.md) and the
-[research walkthrough](docs/learning/research-from-sources.md).
+See the [validation guide](specs/004-research-from-sources/quickstart.md), the
+[parallel reading validation guide](specs/005-parallel-research/quickstart.md),
+and the [research walkthrough](docs/learning/research-from-sources.md).
 
 ## Compare the SDK and LangChain agent loops
 
