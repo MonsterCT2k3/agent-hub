@@ -62,7 +62,24 @@ succeed when the remaining sources are sufficient.
 
 See the [validation guide](specs/004-research-from-sources/quickstart.md), the
 [parallel reading validation guide](specs/005-parallel-research/quickstart.md),
-and the [research walkthrough](docs/learning/research-from-sources.md).
+the [checkpointing guide](specs/006-research-checkpoints/quickstart.md), and the
+[research walkthrough](docs/learning/research-from-sources.md).
+
+Use `--pause` to inspect fetched sources before calling Groq (no API key
+required for the pause step), then continue without re-fetching URLs:
+
+```bash
+uv run --locked agenthub research "How do Python's urllib.parse and urllib.request differ?" \
+  --source https://docs.python.org/3.12/library/urllib.parse.html \
+  --source https://docs.python.org/3.12/library/urllib.request.html \
+  --pause
+uv run --locked --env-file .env agenthub research --resume run-XXXXXXXXXXXX
+```
+
+Checkpoints are stored locally under `$XDG_STATE_HOME/agenthub/checkpoints`
+(`~/.local/state/agenthub/checkpoints` by default) with `0700`/`0600`
+permissions. Normal runs without `--pause` or `--resume` do not write
+checkpoints.
 
 ## Compare the SDK and LangChain agent loops
 

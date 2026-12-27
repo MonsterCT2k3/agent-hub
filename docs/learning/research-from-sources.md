@@ -30,6 +30,12 @@ vào báo cáo. Chạy với key Groq để quan sát phần tổng hợp thật
    đoạn trích trước khi CLI in báo cáo. Đoạn trích tồn tại trong trang là bằng
    chứng về xuất xứ. Bước bạn tự làm là đọc ngữ cảnh để xem đoạn đó có hỗ trợ
    nhận định của model hay không.
+4. Khi thêm `--pause` / `--resume RUN_ID`, [research_checkpoints.py](../../src/agenthub/research_checkpoints.py)
+   chạy qua đồ thị LangGraph 3 node (`fetch_sources` → `review_sources` dùng
+   `interrupt()` → `synthesize`) lưu vào `SqliteSaver`. Node `review_sources`
+   không chứa tác dụng phụ vì khi tiếp tục, LangGraph sẽ chạy lại node đó từ
+   đầu. Nếu `synthesize` lỗi, trạng thái `synthesis_failed` vẫn được giữ để
+   chạy `--resume` lại mà không tải lại URL.
 
 ## Dự đoán rồi thử
 

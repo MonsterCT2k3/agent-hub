@@ -8,7 +8,8 @@
 | Phase 0 | GitHub Spec Kit and Codex | Maintain specifications, plans, and execution tasks using the bundled integration skills. |
 | Phase 1, first slice | OpenAI Python SDK, Groq, GPT-OSS 20B | Observe a bounded single-agent loop with the approved provider and a fixed model. |
 | Phase 1 comparison | LangChain, ChatGroq, scoped LangSmith tracing control, HTTPX | Run both agent loops against identical offline responses. The experiment uses the non-default `comparison` group. |
-| Phase 2 and later work | Pydantic at validation boundaries, LangGraph | Introduce framework capabilities as approved features require them. |
+| Phase 2 (implemented) | LangGraph (`langgraph>=1.3.6`), `langgraph-checkpoint-sqlite>=3.2.0` (`SqliteSaver`) | Orchestrate `--pause` and `--resume RUN_ID` checkpoints with `interrupt()` and `Command(resume=...)`. |
+| Phase 2 and later work | Pydantic at validation boundaries | Introduce framework capabilities as approved features require them. |
 | Phases 3–5 | Local filesystem artifacts, PostgreSQL, SQLAlchemy, Alembic, pgvector | Support research outputs, durable data, and retrieval when required by approved features. |
 | Phases 6 and 8 | Official MCP and A2A SDKs | Standardize external capabilities and remote delegation as their use cases arrive. |
 | Phase 9 | FastAPI, SSE where appropriate, Next.js, TypeScript, Tailwind CSS, shadcn/ui, React Flow | Add APIs, progress streaming, and a workflow workspace on top of tested application contracts. |

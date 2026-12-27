@@ -38,6 +38,14 @@ structured synthesis call. See
 [ADR 0006](../adr/0006-research-from-supplied-sources.md) and
 [parallel source reading](../../specs/005-parallel-research/plan.md).
 
+With `--pause` or `--resume RUN_ID`, `agenthub research` runs through
+[research checkpoints](../../src/agenthub/research_checkpoints.py), a three-node
+LangGraph `StateGraph` (`fetch_sources` → `review_sources` using `interrupt()`
+→ `synthesize`) backed by `SqliteSaver` in
+`$XDG_STATE_HOME/agenthub/checkpoints/checkpoints.sqlite`. Resumed and retried
+runs reuse persisted source text without re-fetching URLs. See
+[ADR 0007](../adr/0007-research-checkpoints-langgraph-sqlite.md).
+
 ## Target logical boundaries
 
 | Boundary | Responsibility |

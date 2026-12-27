@@ -11,11 +11,12 @@ compares the agent loops offline.
 
 The [supplied-source research slice](../specs/004-research-from-sources/spec.md)
 establishes a usable question-to-report path and citation checking with public
-URLs the user chooses. Its first Phase 2 extension,
-[parallel source reading](../specs/005-parallel-research/spec.md), fetches up
-to three unique URLs concurrently with `ThreadPoolExecutor` while keeping
-stable source IDs and main-thread progress reporting. Later orchestration
-features such as checkpointing and interrupt/resume require their own approved
+URLs the user chooses. Phase 2 extends it with
+[parallel source reading](../specs/005-parallel-research/spec.md)
+(`ThreadPoolExecutor`, stable `S1`–`S3` IDs, main-thread progress reporting) and
+[checkpointing with interrupt/resume](../specs/006-research-checkpoints/spec.md)
+(`LangGraph` + `SqliteSaver` across `--pause` and `--resume RUN_ID`). Further
+multi-agent routing and Phase 3 Deep Research search require their own approved
 specifications.
 
 | Phase | Objective and main dependency | Milestone and acceptance condition |

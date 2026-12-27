@@ -19,16 +19,19 @@ Chế độ `--json` còn cho bạn thấy mục tra cứu thực sự được 
 | 1C — So sánh LangChain | Bài thực hành riêng chạy cùng vòng lặp theo hai cách. | Hai phiên bản khớp kết quả ở 5 ca offline. Chạy thật qua Groq là tùy chọn. [Kết quả](../specs/003-sdk-langchain-comparison/tasks.md#verification-record) |
 | Nghiên cứu từ URL | Báo cáo từ 1–3 trang bạn cung cấp, có đoạn trích được đối chiếu với nội dung trang. | Đã kiểm thử offline và chủ dự án đã xác nhận chạy thành công với Groq. [Lệnh chạy với Groq](../specs/004-research-from-sources/quickstart.md#live-smoke-test) |
 | Đọc nguồn song song (Phase 2 — lát cắt đầu) | `agenthub research` đọc đồng thời tối đa 3 URL bằng `ThreadPoolExecutor`, báo trạng thái bắt đầu/hoàn tất kèm mã `S1`–`S3` trên `stderr`, chỉ gọi model sau khi mọi nguồn kết thúc. | Đã kiểm thử offline bằng `threading.Event` (93 test pass, Ruff & Pyright sạch) và chủ dự án đã xác nhận chạy được. [Biên bản](../specs/005-parallel-research/tasks.md#verification-record) |
+| Checkpoint & tạm dừng/tiếp tục (Phase 2 — lát cắt 2) | `agenthub research --pause` lưu trạng thái bằng LangGraph + `SqliteSaver` (không cần key, 0 lần gọi model) để duyệt nguồn; `--resume RUN_ID` chạy tiếp hoặc thử lại sau lỗi mà không tải lại URL. | Đã kiểm thử offline (108 test pass, Ruff & Pyright sạch). Chạy thật với Groq là tùy chọn. [Biên bản](../specs/006-research-checkpoints/tasks.md#verification-record) |
 
-**Trạng thái Git tại lần cập nhật này** — Commit `69d9e07` chứa Phase 0–1 và lệnh nghiên cứu 004; lát cắt 005 được commit và push ngay sau bản cập nhật này.
+**Trạng thái Git tại lần cập nhật này** — Commit `5a61a9f` đã chứa Phase 0–1,
+lệnh nghiên cứu 004 và đọc nguồn song song 005. Lát cắt checkpoint 006 hiện nằm
+trong workspace cục bộ chờ bạn xem và chạy thử.
 
 ## 2. Mốc sản phẩm kế tiếp
 
-**Checkpoint và dừng/tiếp tục trong luồng nghiên cứu nhiều bước.**
-Lệnh `research` hiện đã đọc song song tối đa 3 nguồn và giữ mã trích dẫn ổn
-định bất kể thứ tự hoàn tất. Bước tiếp theo của Phase 2 là đánh giá thời điểm
-đưa LangGraph vào để lưu trạng thái (checkpointing), định tuyến và hỗ trợ
-dừng/tiếp tục (interrupt/resume).
+**Chuyển sang Deep Research (Phase 3) — tìm nguồn theo câu hỏi và đánh giá chất lượng bằng chứng.**
+Luồng nghiên cứu đã có đọc song song, tạm dừng/tiếp tục bằng LangGraph +
+`SqliteSaver`, kiểm chứng trích dẫn nguyên văn và thoát Markdown an toàn. Bước
+tiếp theo có thể là tự tìm nguồn hoặc xây bộ đánh giá chất lượng thật (evals)
+cho báo cáo nghiên cứu.
 
 | Mốc dự kiến | Sản phẩm sẽ làm được gì | Bạn sẽ học bằng cách nào |
 | --- | --- | --- |
@@ -56,6 +59,7 @@ thích được kết quả mình quan sát.
 | 1C — So sánh framework | Khi cần ôn, xem ca `topic=7` trong [walkthrough](learning/sdk-langchain-comparison.md). | Nói được bên nào điều phối lượt tiếp theo và AgentHub đặt quy tắc ở đâu. |
 | Báo cáo nghiên cứu | Chạy một câu hỏi với hai URL. Mở một trích dẫn và đối chiếu. [Bài thực hành](learning/research-from-sources.md) | Phân biệt được nội dung trang, lời tổng hợp của model và phần ứng dụng kiểm chứng. |
 | Đọc nguồn song song | Chạy `uv run --locked --offline pytest -q tests/integration/test_research.py -k 'concurrently or reversed'`. | Giải thích được vì sao `S2` xong trước nhưng mã `S1`/`S2` gửi cho model vẫn đi theo thứ tự URL đã nhập, và vì sao `report_progress` chạy ở main thread. |
+| Checkpoint & Resume (LangGraph) | Chạy `uv run --locked --offline pytest -q tests/integration/test_research_checkpoints.py`. | Giải thích được vì sao `review_sources_node` không được chứa tác dụng phụ khi dùng `interrupt()` và vì sao `--resume` không tải lại URL. |
 
 Với mốc mới, tôi sẽ bàn giao theo một ví dụ cụ thể: **nhập gì, nhận gì,
 kiểm chứng thế nào, và chỉ cần đọc đoạn nào**. Các bước lập kế hoạch, viết code

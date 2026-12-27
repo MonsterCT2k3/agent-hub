@@ -37,6 +37,15 @@ class ResearchSource:
 
 
 @dataclass(frozen=True)
+class SourceSlotResult:
+    index: int
+    source_id: str
+    authority: str
+    page: SourcePage | None = None
+    skip_reason: str | None = None
+
+
+@dataclass(frozen=True)
 class Citation:
     source: ResearchSource
     quote: str
@@ -71,16 +80,15 @@ def research_request(question: str, urls: Sequence[str]) -> ResearchRequest:
     return ResearchRequest(question, tuple(unique.values()))
 
 
-def run_research(
+def fetch_sources_parallel(
     request: ResearchRequest,
     fetch: Callable[[SourceURL], SourcePage],
-    synthesize: Callable[[str, Sequence[ResearchSource]], str],
     report_progress: Callable[[str], None],
-) -> Report:
-    """Collect sources concurrently, synthesize once, and verify the result."""
+) -> tuple[SourceSlotResult, ...]:
+    """Fetch up to three unique sources concurrently and return outcomes in input order."""
     total = len(request.urls)
     slots = [(index, f"S{index}", url) for index, url in enumerate(request.urls, 1)]
-    sources: dict[str, ResearchSource] = {}
+    results: dict[str, SourceSlotResult] = {}
     with ThreadPoolExecutor(max_workers=total) as executor:
         futures: dict[Future[SourcePage], tuple[int, str, SourceURL]] = {}
         for index, source_id, url in slots:
@@ -94,24 +102,41 @@ def run_research(
             try:
                 page = future.result()
             except SourceError as error:
+                reason = str(error)
                 report_progress(
                     f"Skipped source {index}/{total} ({source_id}, {url.authority}): "
-                    f"{error}"
+                    f"{reason}"
+                )
+                results[source_id] = SourceSlotResult(
+                    index, source_id, url.authority, skip_reason=reason
                 )
                 continue
-            sources[source_id] = ResearchSource(source_id, page.url, page.text)
+            results[source_id] = SourceSlotResult(
+                index, source_id, url.authority, page=page
+            )
             report_progress(
                 f"Read source {index}/{total} ({source_id}, {url.authority})."
             )
 
-    if not sources:
+    return tuple(results[source_id] for _, source_id, _ in slots)
+
+
+def run_research(
+    request: ResearchRequest,
+    fetch: Callable[[SourceURL], SourcePage],
+    synthesize: Callable[[str, Sequence[ResearchSource]], str],
+    report_progress: Callable[[str], None],
+) -> Report:
+    """Collect sources concurrently, synthesize once, and verify the result."""
+    slot_results = fetch_sources_parallel(request, fetch, report_progress)
+    ordered = {
+        slot.source_id: ResearchSource(slot.source_id, slot.page.url, slot.page.text)
+        for slot in slot_results
+        if slot.page is not None
+    }
+    if not ordered:
         raise ResearchError("No usable sources. A report could not be produced.")
 
-    ordered = {
-        source_id: sources[source_id]
-        for _, source_id, _ in slots
-        if source_id in sources
-    }
     report_progress(f"Synthesizing from {len(ordered)} source(s).")
     return verify_report(synthesize(request.question, tuple(ordered.values())), ordered)
 
